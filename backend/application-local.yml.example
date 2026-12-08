@@ -1,0 +1,64 @@
+# =====================================================================
+#  本地配置模板（local profile）—— 交给别人部署时用这个文件
+#
+#  用法：
+#    1. 复制本文件为同目录下的 application-local.yml
+#    2. 把下面 4 处 xxxxxxxx 换成自己的密钥 / 密码
+#    3. 不要改名、不要挪位置（必须留在 backend\ 目录下）
+#
+#  分工：
+#    生成（Chat）  → DeepSeek     deepseek-chat
+#    向量（Embed） → 硅基流动      BAAI/bge-m3（1024 维）
+#    重排（Rerank）→ 硅基流动      BAAI/bge-reranker-v2-m3
+#
+#  ⚠ 真实密钥不要提交到仓库、不要写进论文附录、不要截图。
+#     生产环境请改用环境变量 DEEPSEEK_API_KEY / BGE_M3_KEY / RERANK_KEY 注入。
+# =====================================================================
+spring:
+  ai:
+    openai:
+      # 申请地址：https://platform.deepseek.com  → API keys
+      api-key: ${DEEPSEEK_API_KEY:sk-在这里填你的DeepSeekKey}
+      base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+      chat:
+        options:
+          model: ${DEEPSEEK_MODEL:deepseek-chat}
+          temperature: 0.2
+          max-tokens: 1800
+
+app:
+  # ---------------- 向量化：硅基流动 BAAI/bge-m3 ----------------
+  # 申请地址：https://cloud.siliconflow.cn  → API 密钥（bge 系列免费）
+  embedding:
+    base-url: ${BGE_M3_URL:https://api.siliconflow.cn/v1}
+    api-key: ${BGE_M3_KEY:sk-在这里填你的硅基流动Key}
+    model: ${BGE_M3_MODEL:BAAI/bge-m3}
+    dimension: 1024
+
+  # ---------------- 重排：硅基流动 BAAI/bge-reranker-v2-m3 ----------------
+  rerank:
+    enabled: ${RERANK_ENABLED:true}
+    protocol: XINFERENCE
+    base-url: ${RERANK_URL:https://api.siliconflow.cn/v1}
+    api-key: ${RERANK_KEY:sk-在这里填你的硅基流动Key}
+    model: ${RERANK_MODEL:BAAI/bge-reranker-v2-m3}
+    timeout-seconds: 20
+
+  # ---------------- 向量库：本机 Qdrant Lite（scripts/qdrant_lite.py） ----------------
+  qdrant:
+    host: 127.0.0.1
+    port: 6333
+    collection: hr_rag_chunks
+
+  # ---------------- 验证码邮件（可选，没有就关掉） ----------------
+  # enabled=false 或 dry-run=true 时，验证码只打印到后端控制台，不发真邮件。
+  mail:
+    enabled: ${MAIL_ENABLED:false}
+    host: smtp.qq.com
+    port: 465
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from-name: 家装规范智能问答系统
+    subject: 家装规范智能问答系统 - 动态验证码
+    dry-run: ${MAIL_DRY_RUN:true}
+    timeout-ms: 10000

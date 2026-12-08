@@ -1,0 +1,174 @@
+# =====================================================================
+#  基于RAG的家装知识库问答系统 - 主配置
+#  所有密钥均通过环境变量注入，禁止硬编码进源码（论文"安全性"章节可写）
+#  本地开发可在同目录新建 application-local.yml 覆盖，或直接设置环境变量
+# =====================================================================
+server:
+  port: 8080
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+
+spring:
+  application:
+    name: hr-rag
+  profiles:
+    active: dev
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    url: jdbc:mysql://${MYSQL_HOST:127.0.0.1}:${MYSQL_PORT:3306}/hr_rag?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+    username: ${MYSQL_USER:root}
+    password: ${MYSQL_PASSWORD:123456}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+      connection-timeout: 30000
+  servlet:
+    multipart:
+      max-file-size: 100MB
+      max-request-size: 100MB
+  jackson:
+    date-format: yyyy-MM-dd HH:mm:ss
+    time-zone: GMT+8
+    default-property-inclusion: non_null
+  # ---------------- Spring AI：通义千问 Qwen ----------------
+  # DashScope 提供 OpenAI 兼容端点，Spring AI 通过 openai starter 接入
+  # 文档：https://help.aliyun.com/zh/model-studio/compatibility-of-openai-with-dashscope
+  ai:
+    openai:
+      api-key: ${QWEN_API_KEY:sk-please-set-your-dashscope-key}
+      base-url: ${QWEN_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode}
+      chat:
+        options:
+          model: ${QWEN_MODEL:qwen-plus}
+          temperature: 0.2
+          max-tokens: 1800
+    # 关闭 Spring AI 自动重试，改由业务层控制（避免长尾请求叠加超时）
+    retry:
+      max-attempts: 1
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    # 开发期打印 SQL，生产请改为 NoLoggingImpl
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+    tags-sorter: alpha
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: info
+    com.hrrag: debug
+    org.springframework.security: warn
+
+# =====================================================================
+#  业务自定义配置（对应 com.hrrag.config.AppProperties）
+# =====================================================================
+app:
+  jwt:
+    # 生产环境务必替换为 32 字节以上的随机串
+    secret: ${JWT_SECRET:hr-rag-graduation-project-jwt-secret-key-2026-change-me}
+    expire-minutes: 720
+    header: Authorization
+    prefix: "Bearer "
+  storage:
+    # 文档落盘根目录（上传原件 + 爬虫抓取的 PDF）
+    root: ${STORAGE_ROOT:./data/files}
+  cors:
+    allowed-origins: ${CORS_ORIGINS:http://localhost:5173,http://127.0.0.1:5173}
+
+  # ---------------- RAG 检索参数 ----------------
+  rag:
+    chunk-size: 480          # 单个切片最大字符数
+    chunk-overlap: 80        # 相邻切片重叠字符数，保证语义连续
+    vector-top-k: 20         # 向量召回数量
+    keyword-top-k: 20        # BM25 召回数量
+    fusion-top-k: 20         # RRF 融合后保留数量（进入重排的候选数）
+    rerank-top-n: 10         # 送入重排的片段数（重排后还会按相关度规则过滤，最多输出 5 条）
+    rrf-k: 60                # RRF 平滑常数
+    min-vector-score: 0.30   # 向量余弦相似度下限，过滤明显无关片段
+    # 相关度输出规则（bge-reranker 语义分，0~1）：
+    #   最高分 < min-rerank-score(0.2) → 判定知识库未覆盖，固定拒答，不调用大模型；
+    #   存在 ≥0.8 的高相关原文 → 只保留 >0.5 的片段；
+    #   其余 → 保留 ≥0.2 的片段；按分数降序最多输出 5 条。
+    # 换 embedding 模型后余弦分整体抬高，防幻觉最后一关交给重排分；置 0 可关闭。
+    min-rerank-score: 0.2
+    embedding-batch-size: 16 # 向量化批大小
+    max-context-chars: 6000  # 拼装进 prompt 的上下文最大字符数
+    query-rewrite: true      # 检索前先把口语问题改写为规范术语（多一次轻量 LLM 调用，约 +1s）
+    semantic-cache-enabled: true   # 语义缓存：相似问题直接返回历史答案（Qdrant qa_cache collection）
+    semantic-cache-threshold: 0.93 # 缓存命中所需的向量相似度阈值，越高越保守
+    semantic-cache-ttl-hours: 6    # 缓存有效期（小时），过期条目视为未命中
+
+  # ---------------- BGE-M3 Embedding 服务 ----------------
+  # 通过 Xinference / TEI / 自建 FastAPI 暴露 OpenAI 兼容的 /v1/embeddings
+  embedding:
+    base-url: ${BGE_M3_URL:http://127.0.0.1:9997/v1}
+    api-key: ${BGE_M3_KEY:}
+    model: ${BGE_M3_MODEL:bge-m3}
+    dimension: 1024
+
+  # ---------------- CrossEncoder 重排服务 ----------------
+  # BGE-Reranker-v2-M3，暴露 /v1/rerank（Xinference 原生支持）
+  # protocol 可选：XINFERENCE（默认，/v1/rerank）| DASHSCOPE（百炼 gte-rerank）
+  rerank:
+    enabled: ${RERANK_ENABLED:true}
+    protocol: ${RERANK_PROTOCOL:XINFERENCE}
+    base-url: ${RERANK_URL:http://127.0.0.1:9997/v1}
+    api-key: ${RERANK_KEY:}
+    model: ${RERANK_MODEL:bge-reranker-v2-m3}
+    timeout-seconds: 20
+
+  # ---------------- Qdrant 向量库 ----------------
+  qdrant:
+    host: ${QDRANT_HOST:127.0.0.1}
+    port: ${QDRANT_PORT:6333}
+    api-key: ${QDRANT_API_KEY:}
+    collection: ${QDRANT_COLLECTION:hr_rag_chunks}
+    timeout-seconds: 15
+
+  # ---------------- 爬虫参数（限速、防高频） ----------------
+  crawler:
+    user-agent: "Mozilla/5.0 (compatible; HrRagCrawler/1.0; academic-research-only)"
+    default-rate-limit-ms: 2500   # 默认同域名请求间隔
+    min-rate-limit-ms: 1000       # 管理员可设置的最小间隔，防止把自己配成"压测工具"
+    max-pages-limit: 50           # 单个任务最大页数上限
+    connect-timeout-ms: 10000
+    read-timeout-ms: 20000
+    respect-robots: true          # 遵守 robots.txt
+    min-content-chars: 200        # 单页正文最小长度（低于此值的页面不入池，但仍会提取其链接继续遍历）
+    max-content-chars: 200000     # 单页正文入库上限，防止撑爆临时池
+
+  # ---------------- 邮件发送（验证码 / 找回密码） ----------------
+  # 本项目不发送短信；所有动态验证码通过 QQ 邮箱 SMTP over SSL 发出。
+  # 发件邮箱与授权码只在 application-local.yml 或环境变量中配置，禁止提交。
+  mail:
+    enabled: ${MAIL_ENABLED:true}
+    host: ${MAIL_HOST:smtp.qq.com}
+    port: ${MAIL_PORT:465}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    from-name: ${MAIL_FROM_NAME:家装规范智能问答系统}
+    subject: ${MAIL_SUBJECT:家装规范智能问答系统 - 动态验证码}
+    dry-run: ${MAIL_DRY_RUN:false}   # true = 只把验证码打进服务端日志，不真发邮件（联调用）
+    timeout-ms: 10000
+
+  # ---------------- 动态验证码策略 ----------------
+  verify:
+    code-length: 6
+    ttl-minutes: 10               # 验证码有效期
+    send-interval-seconds: 60     # 同一邮箱同一场景的发送间隔
+    daily-limit: 10               # 同一邮箱单日发送上限
+    max-attempts: 5               # 单个验证码最多允许校验失败次数
+    reset-token-minutes: 10       # 忘记密码重置凭据有效期
+    hash-pepper: ${VERIFY_HASH_PEPPER:hr-rag-verify-code-pepper-2026}

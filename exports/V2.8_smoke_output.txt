@@ -1,0 +1,104 @@
+=== V2.8 冒烟 @ http://127.0.0.1:8080/api | stamp=94388980 ===
+
+[0] 服务与基础登录
+  [OK] 健康检查可用 | status=200
+  [OK] 业主账号登录成功 | code=200
+  [OK] 管理员账号登录成功 | code=200
+
+[1] 商家入驻申请与防刷
+  [OK] 匿名提交入驻申请成功（默认 PENDING） | code=200 data={'id': 5, 'status': 'PENDING', 'message': '申请已提交，等待管理员审核'}
+  [OK] 同一企业重复提交被拒绝 | code=400 msg=该企业已提交入驻申请，请勿重复提交
+  [OK] 同一手机号 10 分钟内重复提交被拒绝 | code=400 msg=提交过于频繁，请 10 分钟后再试
+  [OK] 空字段入驻申请被校验拦截 | status=200 code=400
+
+[2] 管理端入驻审核状态机
+  [OK] 待审核列表包含新申请 | count=1
+  [OK] 驳回未填原因被拒绝 | code=400 msg=驳回时必须填写原因
+  [OK] 驳回后状态为 REJECTED 且带原因 | status=REJECTED
+  [OK] 审核通过并创建绑定商家主体的 MERCHANT 账号 | boundUserId=15
+  [OK] 审核留痕完整（APPLY/REJECT/APPROVE/CREATE_ACCOUNT） | actions=['CREATE_ACCOUNT', 'APPROVE', 'REJECT', 'APPLY']
+  [OK] 业主访问管理端入驻列表被拒绝 | code=403
+
+[3] 商家账号与权限隔离
+  [OK] 新建商家账号可登录 | code=200
+  [OK] 商家只能看到自己的主体信息 | id=5
+  [OK] 业主访问商家资料接口被拒绝（未绑定商家） | code=403 msg=没有访问权限
+  [OK] 商家账号不能访问业主端问答（无 chat:use） | code=403
+  [OK] 商家账号不能访问业主端商城 | code=403
+  [OK] 商家账号不能访问管理端审核接口 | code=403
+  [OK] 未登录访问商家接口被拒绝 | status=401 code=401
+
+[4] 商品管理、合规词与审核状态机
+  [OK] 商品文案蹭「符合国标」被合规拦截 | code=400 msg=商品文案不得使用「符合国标 / 国标认证」等符合性表述，请改为客观描述参数与检测报告
+  [OK] 价格区间倒挂被校验拦截 | code=400
+  [OK] 新增商品落库为草稿 | id=10 status=DRAFT
+  [OK] 五维场景标签完整回写 | tags=6
+  [OK] 未审核商品不能上架 | code=400
+  [OK] 提交审核后状态为 PENDING | status=PENDING
+  [OK] 审核中的商品不允许修改 | code=400
+  [OK] 管理端待审核列表包含该商品 | count=1
+  [OK] 管理端审核通过商品 | status=APPROVED
+  [OK] 商家上架已审核商品 | sale=ON_SALE
+  [OK] 改动已通过商品自动退回草稿并下架（防偷换文案） | status=DRAFT
+
+[5] 独立商城与五维筛选
+  [OK] 五维筛选枚举完整 | scenes=6 categories=5
+  [OK] 筛选值来自真实已上架商品标签 | scenes=['卫生间', '屋面', '油漆', '泥木', '软装']
+  [OK] 商城分页返回已上架商品 | total=7 records=7
+  [OK] 每条商品都有具体数值的匹配度（不是 -） | scores=[1.0, 1.0, 1.0, 1.0]
+  [OK] 场景 + 预算 + 户型组合筛选命中新商品 | count=5
+  [OK] 关键词搜索命中新商品
+  [OK] 无命中筛选返回空列表而不是全量商品
+
+[6] 国标溯源回答下方商品卡片与防幻觉边界
+  [OK] 国标溯源问答成功 | noHit=False sources=5
+  [OK] 有依据时按场景挂出商品卡片 | count=3
+  [OK] 商品卡片匹配度为具体正数 | scores=[0.4, 0.4, 0.4]
+  [OK] 每条卡片都有可读命中原因 | reason=命中场景「卫生间」
+  [OK] 商品卡片最多 6 条 | count=3
+  [OK] 售后 / 维权类问题不推商品（避免投诉现场导购） | count=0
+  [OK] 防幻觉闸门拒答时不挂商品 | noHit=True products=0
+  [OK] SSE 事件序列 sources/delta/done 完整（多轮绕过缓存） | events=sources, delta×161, products, done
+  [OK] SSE 推送 products 事件或 done 携带商品卡片 | events=sources, delta×161, products, done
+
+[7] 商品点击埋点与脱敏需求信号
+  [OK] CHAT 来源点击埋点成功 | code=200
+  [OK] MALL 来源点击埋点成功 | code=200
+  [OK] 不存在商品点击返回业务错误 | code=404
+
+[8] 脱敏需求看板与 AI 趋势解读
+  [OK] 看板 11 个字段完整 | days=7 sample=20 enough=True
+  [OK] 业主提问已写入脱敏需求信号 | sampleSize=20
+  [OK] 热门场景聚合含本轮提问场景 | topScenes=[{'label': '卫生间', 'value': 8}, {'label': '墙面', 'value': 4}, {'label': '瓷砖', 'value': 4}, {'label': '防水', 'value': 2}]
+  [OK] 30 日窗口切换生效
+  [OK] 业主不能查看商家看板 | code=403
+  [OK] AI 趋势解读生成并保留免责声明 | model=deepseek-chat latency=1748ms len=220
+  [OK] AI 解读历史可回看 | count=1
+
+[9] 商家数据隔离、停用与恢复
+  [OK] 商家商品列表只含本商家数据 | count=1
+  [OK] 商家不能删除演示商家的商品（越权被拦） | code=403 msg=无权操作其他商家的商品
+  [OK] 管理端停用商家 | status=DISABLED
+  [OK] 停用商家后其商品自动下架、商城不再展示
+  [OK] 停用后商家账号被禁用 | status=200 code=1003
+  [OK] 恢复商家 | status=APPROVED
+  [OK] 恢复后商家账号可重新登录 | code=200
+
+[10] 既有接口回归
+  [OK] 技能广场目录接口可用 | status=200 code=200
+  [OK] 我的报告接口可用 | status=200 code=200
+  [OK] 我的房屋接口可用 | status=200 code=200
+  [OK] 我的收藏接口可用 | status=200 code=200
+  [OK] 问答大厅接口可用 | status=200 code=200
+  [OK] 会话列表接口可用 | status=200 code=200
+  [OK] 管理员可查看系统迭代日志 | count=10
+  [OK] 标准国标溯源问答回归正常 | sources=5
+
+[11] 清理
+  [OK] 测试商品可删除 | code=200
+
+测试商家主体 id=5，商家账号 smoke_m94388980 / Smoke@94388980（保留用于演示）
+
+============================================================
+结果：73/73 通过
+============================================================

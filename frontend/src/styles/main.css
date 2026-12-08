@@ -1,0 +1,101 @@
+/* 全局样式：浅色主题，主色调取"家装木作"的暖棕 + 国标蓝点缀 */
+:root {
+  --brand: #b9722f;
+  --brand-light: #f6e9dc;
+  --brand-dark: #8a5320;
+  --ink: #1f2329;
+  --ink-2: #4e5969;
+  --ink-3: #86909c;
+  --line: #e8e8e8;
+  --bg: #f7f6f4;
+  --radius: 12px;
+  --shadow: 0 6px 24px rgba(31, 35, 41, 0.06);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Helvetica Neue', Arial, sans-serif;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--brand);
+  text-decoration: none;
+}
+
+/* 通用页面容器 */
+.page {
+  padding: 20px;
+}
+
+.page-card {
+  background: #fff;
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 20px;
+}
+
+.page-title {
+  margin: 0 0 4px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.page-desc {
+  margin: 0 0 18px;
+  color: var(--ink-3);
+  font-size: 13px;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-bottom: 14px;
+}
+
+.toolbar .spacer {
+  flex: 1;
+}
+
+/* 滚动条美化 */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d9d9d9;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #bfbfbf;
+}
+
+/* 问答内容排版 */
+.answer-text {
+  white-space: pre-wrap;
+  line-height: 1.85;
+  font-size: 14.5px;
+  color: var(--ink);
+}
+
+.answer-text .cite {
+  color: var(--brand);
+  font-weight: 600;
+}

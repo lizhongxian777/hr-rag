@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320">
+<defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="#eceae3"/><stop offset="100%" stop-color="#ffffff"/></linearGradient></defs>
+<rect width="480" height="320" fill="url(#g)"/>
+<circle cx="392" cy="52" r="86" fill="#d2cec1" opacity="0.18"/>
+<rect x="18" y="18" width="112" height="28" rx="14" fill="#85806f" opacity="0.85"/>
+<text x="74" y="37" text-anchor="middle" font-size="13" fill="#ffffff" font-family="Microsoft YaHei, PingFang SC, sans-serif">京东</text>
+<path d="M168 118l72-34 72 34v88l-72 34-72-34z" fill="#d2cec1" opacity="0.55"/><path d="M168 118l72 34 72-34M240 152v88" stroke="#fff" stroke-width="4" fill="none" opacity="0.7"/>
+<text x="240" y="250" text-anchor="middle" font-size="20" font-weight="600" fill="#85806f" font-family="Microsoft YaHei, PingFang SC, sans-serif">室内门静音门锁套装</text>
+<text x="240" y="306" text-anchor="middle" font-size="13" fill="#9aa5ad" font-family="Microsoft YaHei, PingFang SC, sans-serif">门窗 · 商品示意图</text>
+</svg>

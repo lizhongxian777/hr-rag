@@ -1,0 +1,30 @@
+# ---------------- 构建产物 ----------------
+target/
+dist/
+node_modules/
+*.jar
+*.log
+
+# ---------------- 运行期数据（文件存储 / 向量库 / 本地数据库） ----------------
+backend/data/
+backend/logs/
+data/
+
+# ---------------- 本地配置：含真实密钥，禁止提交 ----------------
+application-local.yml
+backend/application-local.yml
+**/application-local.yml
+.env
+.env.local
+*.local.yml
+
+# ---------------- IDE ----------------
+.idea/
+.vscode/
+*.iml
+.DS_Store
+Thumbs.db
+
+# ---------------- 临时文件 ----------------
+*.tmp
+tmp/
